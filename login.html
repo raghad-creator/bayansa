@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>تسجيل الدخول - Bayan Salary</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .login-container {
+      max-width: 400px;
+      width: 90%;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      overflow: hidden;
+      text-align: center;
+      padding: 2rem;
+    }
+    h2 { margin-bottom: 1.5rem; color: #003366; }
+    p { color: #666; margin-bottom: 1.5rem; }
+    .pin-input {
+      display: flex;
+      justify-content: center;
+      gap: 0.8rem;
+      margin: 1rem 0;
+    }
+    .pin-input input {
+      width: 2.5rem;
+      height: 2.5rem;
+      text-align: center;
+      font-size: 1.4rem;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      outline: none;
+    }
+    .pin-input input:focus {
+      border-color: #003366;
+      background: #f0f6ff;
+    }
+    button {
+      padding: 0.7rem 1.5rem;
+      background: #003366;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      margin: 0.5rem;
+    }
+    button:hover { transform: scale(1.02); }
+    .biometric-btn {
+      background: white;
+      border: 1px solid #ccc;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      margin: 1rem auto;
+      cursor: pointer;
+    }
+    .biometric-btn svg {
+      width: 32px;
+      height: 32px;
+      color: #003366;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <h2>تسجيل الدخول</h2>
+    <p>أدخل رمز PIN المؤلف من 4 أرقام</p>
+
+    <div class="pin-input">
+      <input type="text" maxlength="1" data-index="0" />
+      <input type="text" maxlength="1" data-index="1" />
+      <input type="text" maxlength="1" data-index="2" />
+      <input type="text" maxlength="1" data-index="3" />
+    </div>
+
+    <button onclick="verifyPIN()">تأكيد</button>
+    <button onclick="biometricLogin()">الدخول بالبصمة</button>
+  </div>
+
+  <script>
+    let correctPIN = '';
+
+    // توليد PIN عشوائي عند التحميل
+    window.onload = () => {
+      correctPIN = Math.floor(1000 + Math.random() * 9000).toString();
+      console.log('رمز PIN (للاختبار):', correctPIN);
+    };
+
+    // التنقل التلقائي بين حقول PIN
+    document.querySelectorAll('.pin-input input').forEach((input, index) => {
+      input.addEventListener('input', function () {
+        if (input.value.length === 1 && index < 3) {
+          document.querySelectorAll('.pin-input input')[index + 1].focus();
+        }
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Backspace' && input.value === '' && index > 0) {
+          document.querySelectorAll('.pin-input input')[index - 1].focus();
+        }
+      });
+    });
+
+    // التحقق من PIN
+    function verifyPIN() {
+      const pin = Array.from(document.querySelectorAll('.pin-input input'))
+                      .map(input => input.value)
+                      .join('');
+      if (pin === correctPIN) {
+        localStorage.setItem('isLoggedIn', 'true');
+        window.location.href = 'index.html';
+      } else {
+        alert('الرمز غير صحيح');
+      }
+    }
+
+    // الدخول بالبصمة
+    async function biometricLogin() {
+      if (window.PublicKeyCredential && navigator.credentials) {
+        try {
+          const supported = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+          if (supported) {
+            const credential = await navigator.credentials.get({
+              publicKey: {
+                challenge: new Uint8Array(32),
+                rpId: window.location.hostname,
+                allowCredentials: [],
+                userVerification: "required"
+              }
+            });
+            if (credential) {
+              localStorage.setItem('isLoggedIn', 'true');
+              window.location.href = 'index.html';
+            }
+          } else {
+            alert('المصادقة الحيوية غير مدعومة.');
+          }
+        } catch (err) {
+          alert('فشل في التحقق بالبصمة.');
+        }
+      } else {
+        alert('المتصفح لا يدعم المصادقة الحيوية.');
+      }
+    }
+
+    // منع الدخول المباشر
+    if (window.location.pathname.endsWith('index.html') && !localStorage.getItem('isLoggedIn')) {
+      window.location.href = 'login.html';
+    }
+  </script>
+</body>
+</html>
